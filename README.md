@@ -3,6 +3,8 @@
 Self-hosted PII masking for LLM traffic — **Hebrew, Arabic and English**, including mixed text.
 Wraps the open [Seter models](https://huggingface.co/shoresh-labs/seter-pii-he-ar-fast) in a small API and plugs into **LiteLLM** as a guardrail, so names, IDs, phones, emails and addresses are masked before prompts reach OpenAI/Anthropic/Gemini. Nothing leaves your servers.
 
+The recommended default is [Seter Fast v1.1.2](https://huggingface.co/shoresh-labs/seter-pii-he-ar-fast): it runs locally on a laptop CPU, the int8 ONNX file is **369 MB**, and it measures **18 ms** on a short sentence and **275 ms** on a 1,500-character record (4 threads, **603 MB** RAM). [Seter Large v1.2](https://huggingface.co/shoresh-labs/seter-pii-he-ar) is the offline, higher-accuracy option for batch jobs (held-out character F1 **0.972** with the published decoder; fast v1.1.2 int8 is **0.954** on the same set).
+
 Try the model in your browser: [seter-demo](https://huggingface.co/spaces/yinonov/seter-demo)
 
 ## Run
@@ -47,12 +49,12 @@ guardrails:
 
 | `SETER_MODEL` | What you get |
 |---|---|
-| `shoresh-labs/seter-pii-he-ar-fast@v1.1.1` | the fast model, pinned. This is the default, with or without Docker. |
-| `shoresh-labs/seter-pii-he-ar@v1.2` | the larger, more accurate model, pinned (about 2.3× slower on CPU) |
+| `shoresh-labs/seter-pii-he-ar-fast@v1.1.2` | **Recommended default**, pinned, with or without Docker. Seter Fast v1.1.2 for Hebrew, Arabic and English. Runs locally on a laptop CPU; the int8 ONNX file is 369 MB, 18 ms on a short sentence and 275 ms on a 1,500-character record (4 threads, 603 MB RAM). This is the model for live guardrail traffic. |
+| `shoresh-labs/seter-pii-he-ar@v1.2` | Seter Large v1.2, pinned. The offline, higher-accuracy option for batch jobs (held-out character F1 0.972 with the published decoder; fast v1.1.2 int8 is 0.954 on the same set). |
 | a repo without `@version` | whatever is newest in that repo; it changes when a new version is published |
 | a local folder | the model in that folder |
 
-`repo@` with nothing after it is refused, so a template with an unset version cannot quietly load the newest weights. The version is resolved to a commit once at start and everything is loaded by that commit. For the default, the server also checks that `v1.1.1` still points to the commit it did when this release was made, and refuses to start if the tag was moved. `GET /health` reports `model`, `source` (`hub` or `local`), `pinned`, the `revision` asked for and the `commit` actually loaded.
+`repo@` with nothing after it is refused, so a template with an unset version cannot quietly load the newest weights. The version is resolved to a commit once at start and everything is loaded by that commit. For the default, the server also checks that `v1.1.2` still points to the commit it did when this release was made (`f04a503e01471b4d413eb97d68de6edc93145204`), and refuses to start if the tag was moved. `GET /health` reports `model`, `source` (`hub` or `local`), `pinned`, the `revision` asked for and the `commit` actually loaded.
 
 With Docker the model is downloaded when the image is built, and the container never contacts the Hub afterwards (`HF_HUB_OFFLINE=1`), so a running image cannot change model. To build with another model:
 
@@ -75,7 +77,7 @@ A model reads a limited number of tokens per call (512 for the large model, abou
 
 Texts that fit in one window take a single model call, as before.
 
-**Use fast `v1.1.1`, not `v1.1`, with transformers 4.x.** The two have the same weights. `v1.1` has a `config.json` that transformers 4.x misreads without any warning, which makes the model miss more personal data (recall 0.967 instead of 0.980 on the held-out documents). `v1.1.1` is read correctly by transformers 4.57.6 and 5; `requirements.txt` asks for 4.57.6 or newer, the oldest version this was checked with.
+**Use fast `v1.1.2`, not `v1.1`, with transformers 4.x.** The two have the same weights. `v1.1` has a `config.json` that transformers 4.x misreads without any warning, which makes the model miss more personal data (recall 0.967 instead of 0.980 on the held-out documents). `v1.1.2` keeps the `v1.1.1` `config.json` fix, is read correctly by transformers 4.57.6 and 5, and is the pin that includes the corrected int8 ONNX file; `requirements.txt` asks for 4.57.6 or newer, the oldest version this was checked with.
 
 ## Israeli identity numbers (optional check)
 

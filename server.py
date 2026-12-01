@@ -11,13 +11,13 @@ from pydantic import BaseModel
 from transformers import AutoTokenizer, pipeline
 from entities import PRESETS, select_spans
 
-# v1.1.1 = the v1.1 weights with a config.json that transformers 4.x reads correctly. With v1.1 and
+# v1.1.2 = the v1.1 weights with a config.json that transformers 4.x reads correctly. With v1.1 and
 # transformers 4.x the local-attention layers silently used the wrong rotary-position setting and the
 # model missed more (held-out recall 0.967 instead of 0.980).
-DEFAULT_MODEL = "shoresh-labs/seter-pii-he-ar-fast@v1.1.1"
-# The commit that tag pointed to when this line was written. A tag can be moved on the Hub; if v1.1.1 ever
+DEFAULT_MODEL = "shoresh-labs/seter-pii-he-ar-fast@v1.1.2"
+# The commit that tag pointed to when this line was written. A tag can be moved on the Hub; if v1.1.2 ever
 # resolves to anything else the server refuses to start instead of running weights nobody chose.
-DEFAULT_COMMIT = "170f528e2aeb93e25b71300bb535a583d640e9f7"
+DEFAULT_COMMIT = "f04a503e01471b4d413eb97d68de6edc93145204"
 _REPO_ID = re.compile(r"^[\w.-]+(/[\w.-]+)?$")
 
 
