@@ -15,6 +15,35 @@ curl -s localhost:8080/v1/redact -H 'content-type: application/json' \
 # {"text":"שלום, קוראים לי [PERSON], [PHONE]", "entities":[...]}
 ```
 
+### Published image (GHCR)
+
+Tagged releases and `main` are published as a CPU-only image: `latest` and the short commit SHA follow `main`, and a `v1.2.3` tag also gets `1.2.3` and `1.2`.
+
+```bash
+docker run -p 8080:8080 ghcr.io/shoresh-labs/seter-guard
+curl -s localhost:8080/v1/redact -H 'content-type: application/json' \
+  -d '{"text":"Call Dana Levi on 054-7812345"}'
+```
+
+The model weights are baked into the image, so after the pull it runs fully offline (`--network none` works). The default command is the guard server on port 8080. Override it to run something else in the same image, for example the batch CLI once it is available (#18):
+
+```bash
+docker run --rm --network none -v "$PWD":/data ghcr.io/shoresh-labs/seter-guard \
+  python cli.py redact --in /data/input.jsonl --out /data/output.jsonl
+```
+
+**Weights: baked or cached on a volume**
+
+1. **Baked into the image (default, what GHCR ships).** Larger image; the first `docker run` is already offline; a tag move on the Hub cannot change a running container. Pin another model with `--build-arg SETER_MODEL=...` (see below).
+2. **Download on first run, cached on a volume (opt-in, build it yourself).** Smaller image, but the first start needs the Hub; later starts reuse the volume.
+
+   ```bash
+   docker build --build-arg BAKE_MODEL= -t seter-guard:slim .
+   docker run -p 8080:8080 -v seter-models:/root/.cache/huggingface seter-guard:slim
+   ```
+
+   With an empty `BAKE_MODEL` nothing is downloaded at build time and `HF_HUB_OFFLINE` stays off.
+
 ### Hugging Face token (optional)
 
 The Seter models are public, so no token is needed. To use a private or gated model, or to avoid anonymous rate limits, set `HF_TOKEN`:
