@@ -26,6 +26,8 @@ HF_TOKEN=hf_... docker build --secret id=hf_token,env=HF_TOKEN -t seter-guard .
 HF_TOKEN=hf_... uvicorn server:app
 ```
 
+A CPU Gradio demo (Seter Fast v1.1.2, int8 ONNX) lives in [`space/`](space/).
+
 ## Use with LiteLLM
 
 LiteLLM's [Generic Guardrail API](https://docs.litellm.ai/docs/adding_provider/generic_guardrail_api) calls `POST /beta/litellm_basic_guardrail_api`, which this server implements. See `litellm_config.yaml`:

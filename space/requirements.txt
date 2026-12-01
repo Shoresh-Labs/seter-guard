@@ -1,0 +1,7 @@
+# gradio itself comes from sdk_version in README.md on a Hugging Face Space; listed here for local runs.
+gradio==6.17.3
+transformers==4.57.6
+optimum-onnx[onnxruntime]
+huggingface_hub
+fastapi>=0.110
+pydantic

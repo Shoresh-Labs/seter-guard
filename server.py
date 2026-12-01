@@ -8,7 +8,7 @@ from collections import Counter
 from functools import lru_cache
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from transformers import AutoTokenizer, pipeline
+from transformers import AutoConfig, AutoTokenizer, pipeline
 from entities import PRESETS, select_spans
 
 # v1.1.1 = the v1.1 weights with a config.json that transformers 4.x reads correctly. With v1.1 and
@@ -553,7 +553,27 @@ def release_reason(text: str, a: int, b: int, span=None):
     return "il_id_check" if il_id_check(text[a:b]) is not None else "il_court_case"
 
 
-ner = pipeline("token-classification", model=MODEL, revision=COMMIT, aggregation_strategy="simple")
+def _load_ner():
+    """The token-classification pipeline. With SETER_ONNX_FILE (a path inside the model repo, for example
+    onnx/model_quantized.onnx) the weights are read from that ONNX file on CPU instead of the PyTorch ones;
+    this needs `optimum-onnx[onnxruntime]`. Unset, nothing changes."""
+    onnx_file = os.environ.get("SETER_ONNX_FILE", "").strip()
+    if not onnx_file:
+        return pipeline("token-classification", model=MODEL, revision=COMMIT, aggregation_strategy="simple")
+    from optimum.onnxruntime import ORTModelForTokenClassification
+    if IS_LOCAL:
+        folder = MODEL
+    else:
+        from huggingface_hub import snapshot_download
+        folder = snapshot_download(MODEL, revision=COMMIT, allow_patterns=["*.json", "*.model", "*.txt", onnx_file])
+    subfolder, _, name = onnx_file.rpartition("/")
+    model = ORTModelForTokenClassification.from_pretrained(folder, subfolder=subfolder, file_name=name, provider="CPUExecutionProvider",
+                                                           config=AutoConfig.from_pretrained(folder))
+    tokenizer = AutoTokenizer.from_pretrained(folder)
+    return pipeline("token-classification", model=model, tokenizer=tokenizer, aggregation_strategy="simple")
+
+
+ner = _load_ner()
 app = FastAPI(title="Seter Guard")
 
 # ---- long texts -------------------------------------------------------------------------------------
