@@ -1,0 +1,19 @@
+[project]
+name = "seter-guard"
+version = "0.1.0"
+description = "Self-hosted PII masking for LLM traffic, and a batch redaction CLI"
+requires-python = ">=3.10"
+dynamic = ["dependencies"]
+
+[project.scripts]
+seter-guard = "cli:main"
+
+[tool.setuptools]
+py-modules = ["server", "entities", "onnx_ner", "cli"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"

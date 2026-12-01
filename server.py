@@ -553,7 +553,14 @@ def release_reason(text: str, a: int, b: int, span=None):
     return "il_id_check" if il_id_check(text[a:b]) is not None else "il_court_case"
 
 
-ner = pipeline("token-classification", model=MODEL, revision=COMMIT, aggregation_strategy="simple")
+# SETER_ONNX_FILE (a file in the model repo or folder, e.g. onnx/model_quantized.onnx) runs that ONNX model on
+# onnxruntime instead of the transformers pipeline; nothing else changes. The PyTorch model is then not loaded.
+ONNX_FILE = os.environ.get("SETER_ONNX_FILE", "").strip()
+if ONNX_FILE:
+    from onnx_ner import OnnxNer
+    ner = OnnxNer.from_hub(MODEL, COMMIT, IS_LOCAL, ONNX_FILE, os.environ.get("SETER_DECODER", ""))
+else:
+    ner = pipeline("token-classification", model=MODEL, revision=COMMIT, aggregation_strategy="simple")
 app = FastAPI(title="Seter Guard")
 
 # ---- long texts -------------------------------------------------------------------------------------

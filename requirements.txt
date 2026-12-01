@@ -2,3 +2,5 @@ fastapi>=0.110
 uvicorn[standard]>=0.29
 transformers>=4.57.6
 torch
+onnxruntime
+numpy

@@ -153,6 +153,23 @@ A number the model reported only in part (it sometimes masks `23456-11-1` of `23
 
 A number the preset leaves is listed under `kept` by `/v1/redact` with the reason `strict_ids` and logged by position only. It follows the same rules as the other checks: if the same digits are masked anywhere else in the request they stay masked, and a span that any window called something else is never left. `SETER_IL_ID_CHECK` and `SETER_IL_COURT_CASE` work as before; the preset only ever leaves more `[ID]` spans, never masks one they leave.
 
+## Batch CLI
+
+Redact files without running the server. Everything runs on this machine; nothing is sent anywhere.
+
+```bash
+python cli.py redact --in data.jsonl --out data.redacted.jsonl             # JSONL, field "text" (--field NAME)
+python cli.py redact --in data.csv --column text --out data.redacted.csv   # CSV, column "text"; other columns kept
+python cli.py redact --in ./texts --out ./texts-redacted                   # folder of *.txt (--recursive for sub-folders)
+python cli.py redact --in - --out -                                        # stdin / stdout
+```
+
+The output is a copy in the same format. Records are read and written one at a time, so large files are not loaded into memory; long texts use the same windowing as the server. Progress and warnings go to stderr, never to stdout. A record that cannot be redacted (invalid JSON on a line, a missing field, a text over `SETER_MAX_TOKENS`) is named on stderr (with its line or row), left out of the output (never written unredacted), and the exit code is 1; `--fail-fast` stops there instead. Input problems (missing path, missing CSV column) exit 2. On stdin the format is `--format jsonl|csv|txt`, or JSONL when the first line is a JSON object and plain text otherwise.
+
+- **Model.** By default the fast model `shoresh-labs/seter-pii-he-ar-fast@v1.1.2` as the int8 ONNX file `onnx/model_quantized.onnx` (369 MB) on CPU with `onnxruntime`. `--model large` loads `shoresh-labs/seter-pii-he-ar@v1.2` with transformers. When `SETER_MODEL` is set (for example `SETER_BAKED_MODEL` in the Docker image) and `--model` is not, that model is used through transformers, offline on the baked weights; add `SETER_ONNX_FILE` or `--backend onnx` to run an ONNX file of it instead.
+- **Decoder.** Strict masking by default, like the server (`--decoder none`, or `SETER_DECODER` unset). `--decoder default` (alias `cleanup`, or `SETER_DECODER=default`) is the opt-in account clean-up; on ONNX it subtracts `ACCOUNT_BIAS` from the `account_number` logits, and needs `entities.py` 1.1.0 or newer. It is not the same as `--entity-preset strict-ids` (or `SETER_ENTITY_PRESET`), which is unchanged.
+- **Report.** `--report report.json` writes, per record, its source (path and line, row or file), `entities` and `kept` as `/v1/redact` returns them, and the `--id-field` value if given. **The report holds offsets into the original text (and any ids you asked for): treat it as sensitive.** The file is created readable by its owner only.
+
 ## Accuracy
 
 Character-level F1 on the Hebrew, Arabic and English records of the REDACT benchmark:
