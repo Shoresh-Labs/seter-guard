@@ -153,6 +153,15 @@ A number the model reported only in part (it sometimes masks `23456-11-1` of `23
 
 A number the preset leaves is listed under `kept` by `/v1/redact` with the reason `strict_ids` and logged by position only. It follows the same rules as the other checks: if the same digits are masked anywhere else in the request they stay masked, and a span that any window called something else is never left. `SETER_IL_ID_CHECK` and `SETER_IL_COURT_CASE` work as before; the preset only ever leaves more `[ID]` spans, never masks one they leave.
 
+## Install from PyPI
+
+```bash
+pip install seter-guard
+seter-guard redact --help
+```
+
+This installs `server.py`, `entities.py` and the `seter-guard` command (the [Batch CLI](#batch-cli) below); no model weights are included, they are downloaded from the Hugging Face Hub on first use. The default model stays Seter Fast v1.1.2; the large v1.2 model (`--model large`) is the offline, higher-accuracy option for batch jobs. The version comes from the release tag.
+
 ## Batch CLI
 
 Redact files without running the server. Everything runs on this machine; nothing is sent anywhere.

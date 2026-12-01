@@ -1,9 +1,19 @@
 [project]
 name = "seter-guard"
-version = "0.1.0"
-description = "Self-hosted PII masking for LLM traffic, and a batch redaction CLI"
-requires-python = ">=3.10"
-dynamic = ["dependencies"]
+dynamic = ["version", "dependencies"]   # version: from the release tag (setuptools-scm); dependencies: requirements.txt
+description = "Self-hosted PII masking for LLM traffic (Hebrew, Arabic, English), and a batch redaction CLI"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Intended Audience :: Developers",
+    "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://github.com/Shoresh-Labs/seter-guard"
 
 [project.scripts]
 seter-guard = "cli:main"
@@ -14,6 +24,10 @@ py-modules = ["server", "entities", "onnx_ner", "cli"]
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
 
+[tool.setuptools_scm]
+# v0.1.0 -> 0.1.0. Outside a git checkout or without a tag the build is 0.0.0, never a made-up release version.
+fallback_version = "0.0.0"
+
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
