@@ -153,6 +153,22 @@ A number the model reported only in part (it sometimes masks `23456-11-1` of `23
 
 A number the preset leaves is listed under `kept` by `/v1/redact` with the reason `strict_ids` and logged by position only. It follows the same rules as the other checks: if the same digits are masked anywhere else in the request they stay masked, and a span that any window called something else is never left. `SETER_IL_ID_CHECK` and `SETER_IL_COURT_CASE` work as before; the preset only ever leaves more `[ID]` spans, never masks one they leave.
 
+## Formal-letter profile (optional)
+
+`POST /v1/redact` accepts `"profile": "formal-letter"`. It is **off by default**; without it the response is unchanged. With it, the model, the masking and the `text` are exactly the same, and every entry of `entities` gains four fields for a human reviewer, plus a top-level `document_type`:
+
+- `role`: `requester`, `requester_rep`, `official`, `third_party`, `vendor`, `elected` or `unclear`
+- `item_type`: `name`, `personal_contact`, `institutional_contact` or `business_contact`
+- `suggestion`: `redact` or `keep`
+- `reason`: the rule that fired
+
+```bash
+curl -s localhost:8080/v1/redact -H 'content-type: application/json' \
+  -d '{"text":"...", "profile":"formal-letter", "policy":{"elected":"redact"}}'
+```
+
+**This suggests roles for a person to check; it is not automatic redaction.** Nothing is removed or unmasked because of it, and a wrong `keep` would leak personal data if applied blindly. The rules (`formal_letter.py`, pure Python, no extra dependencies) read Hebrew formal-letter conventions: the document type first (`answer_letter`, `request`, `email`; a request's signer is on the requester's side, not an official), the addressee block after `לכבוד`, the signature block after `בברכה` and the cc list after `העתק`, official and elected titles, private-party and company cues, and the kind of contact (free-mail and mobile numbers are personal; gov.il / muni.il / ac.il addresses, office phones and PO boxes in an answer letter's letterhead or footer are institutional). Anything else is `unclear` and suggests `redact`. `policy` overrides the default table: names are looked up by `role`, contacts by `item_type`. Default: `requester`, `requester_rep`, `third_party`, `unclear` and `personal_contact` redact; `official`, `elected`, `vendor`, `institutional_contact` and `business_contact` keep. An unknown `profile` returns 400. The rules read words, not meaning, and have only been checked on synthetic letters in this repository.
+
 ## Accuracy
 
 Character-level F1 on the Hebrew, Arabic and English records of the REDACT benchmark:

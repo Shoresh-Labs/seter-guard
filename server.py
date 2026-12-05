@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from transformers import AutoTokenizer, pipeline
 from entities import PRESETS, select_spans
+import formal_letter
 
 # v1.1.1 = the v1.1 weights with a config.json that transformers 4.x reads correctly. With v1.1 and
 # transformers 4.x the local-attention layers silently used the wrong rotary-position setting and the
@@ -827,18 +828,29 @@ def mask(text: str):
 
 class RedactIn(BaseModel):
     text: str
+    profile: str | None = None  # "formal-letter": add role / item_type / suggestion / reason to every span
+    policy: dict[str, str] | None = None  # overrides of formal_letter.DEFAULT_POLICY
 
 
 @app.post("/v1/redact")
 def redact(body: RedactIn):
+    if body.profile not in (None, *formal_letter.PROFILES):
+        raise HTTPException(status_code=400, detail=f"unknown profile {body.profile!r}; use one of {formal_letter.PROFILES}")
     try:
         to_mask, kept = scan(body.text)
     except TextTooLong as e:  # never return text that was not read
         raise HTTPException(status_code=413, detail=str(e))
     masked, found = _render(body.text, to_mask)
     # kept: detected and deliberately left in the text, so a log can tell that from "nothing found"
-    return {"text": masked, "entities": found,
-            "kept": [{"type": s[2], "start": s[0], "end": s[1], "reason": release_reason(body.text, s[0], s[1], s)} for s in kept]}
+    kept_out = [{"type": s[2], "start": s[0], "end": s[1], "reason": release_reason(body.text, s[0], s[1], s)} for s in kept]
+    result = {"text": masked, "entities": found, "kept": kept_out}
+    if body.profile:  # suggestions for a human reviewer: the masking above is not changed by them
+        doc, notes = formal_letter.suggest(body.text, [(e["start"], e["end"], e["type"]) for e in found],
+                                           body.policy)
+        for e, n in zip(found, notes):
+            e.update(n)
+        result["document_type"] = doc
+    return result
 
 
 class GuardIn(BaseModel):
